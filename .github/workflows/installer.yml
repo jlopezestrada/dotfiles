@@ -24,3 +24,19 @@ jobs:
           python-version: "3.13"
       - name: Test launchers and installer in temporary homes
         run: python -B -m unittest discover -s tests -v
+      # Before merging, exercise the new launcher against the published main ZIP.
+      # On main, use the same URLs as the README. Never install packages in CI.
+      - name: Preview the online Bash install
+        if: runner.os == 'Linux' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+        shell: bash
+        env:
+          REF: ${{ github.event.pull_request.head.sha || 'main' }}
+        run: curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$REF/install.sh" | bash -s -- --dry-run
+      - name: Preview the online PowerShell install
+        if: runner.os == 'Windows' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+        shell: pwsh
+        env:
+          REF: ${{ github.event.pull_request.head.sha || 'main' }}
+        run: |
+          $uri = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:REF/install.ps1"
+          & ([scriptblock]::Create((Invoke-RestMethod $uri))) -DryRun
