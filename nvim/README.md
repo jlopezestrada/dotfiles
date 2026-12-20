@@ -1,10 +1,11 @@
 # Neovim Configuration Setup (Linux)
 
-This section explains how to install and use my Neovim configuration on a Linux system.
+For an automated install, follow the [quick start](../README.md#quick-install). To install just Neovim, run `python3 install.py --only nvim --with-tools` from the repository root. The manual steps below are for Linux.
 
 ## Requirements
 
-- `Neovim 0.11` or newer
+- Neovim 0.11.7 or newer, Git and ripgrep
+- Tree-sitter CLI 0.26.1+ for additional parsers on Neovim 0.12+
 - Build tools (for compiling telescope-fzf-native):
     - Debian/Ubuntu: `sudo apt install -y build-essential`
     - Fedora: `sudo dnf groupinstall -y "Development Tools"`
@@ -30,7 +31,7 @@ If this directory or file doesn't exist, create them:
 
 ```bash
 mkdir -p ~/.config/nvim
-nvim ~/.config/nvim/init.vim
+nvim ~/.config/nvim/init.lua
 ```
 
 Paste the Neovim configuration into that file and save it.
@@ -42,7 +43,7 @@ Open Neovim:
 nvim
 ```
 
-Run `:Lazy` and the plugin UI will open and install all of the defined in init.lua file.
+The first launch bootstraps lazy.nvim. Run `:Lazy` to monitor plugin installation.
 
 Run `:Mason` and the plugin UI will open to install LSP servers / linters / formatters / debuggers.
 
@@ -120,3 +121,4 @@ Signs in the gutter show changes (via **gitsigns**).
 :Gitsigns stage_hunk
 
 :Gitsigns reset_hunk
+```
