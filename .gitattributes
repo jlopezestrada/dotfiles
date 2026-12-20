@@ -2,3 +2,4 @@
 # The existing Neovim files are stored with CRLF line endings.
 nvim/init.lua whitespace=cr-at-eol
 nvim/README.md whitespace=cr-at-eol
+*.sh text eol=lf
