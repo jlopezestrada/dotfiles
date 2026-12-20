@@ -1,6 +1,6 @@
 # Neovim Configuration Setup (Linux)
 
-For an automated install, follow the [quick start](../README.md#quick-install). To install just Neovim, run `python3 install.py --only nvim --with-tools` from the repository root. The manual steps below are for Linux.
+For an automated install, follow the [quick start](../README.md#one-command-install). To install just Neovim, run `python3 install.py --only nvim --with-tools` from the repository root. The manual steps below are for Linux.
 
 ## Requirements
 

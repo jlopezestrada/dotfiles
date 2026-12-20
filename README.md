@@ -2,25 +2,41 @@
 
 My [Neovim](nvim/README.md), [Starship](starship/README.md) and [tmux](tmux/README.md) settings.
 
-## Quick install
+## One-command install
 
-Clone this repository or use **Code → Download ZIP** and extract it. Open a terminal in the folder containing `install.py`. Use **Python 3.10+** as your regular user. No pip packages are needed.
+Run this as your regular user in the terminal you want to configure. No Git checkout or manual ZIP download is required. The commands run code from this repository's `main` branch. You can review the [Bash launcher](install.sh), [PowerShell launcher](install.ps1) and [installer](install.py) first.
 
 ### Linux, WSL or macOS
 
 ```sh
-python3 install.py --with-tools
+curl -fsSL https://raw.githubusercontent.com/jlopezestrada/dotfiles/main/install.sh | bash
 ```
+
+With only Wget available, use `wget -qO- https://raw.githubusercontent.com/jlopezestrada/dotfiles/main/install.sh | bash`. Use a supported Linux package manager or Homebrew on macOS.
 
 ### Windows PowerShell
 
 ```powershell
-py -3 .\install.py --with-tools --profile "$PROFILE"
+& ([scriptblock]::Create((Invoke-RestMethod https://raw.githubusercontent.com/jlopezestrada/dotfiles/main/install.ps1)))
 ```
 
-Use the PowerShell window you want to configure. On native Windows the installer skips tmux. Run the Linux command inside WSL for a separate Linux setup.
+Use PowerShell 5.1 or 7 with WinGet. The launcher targets the current PowerShell profile and skips tmux. Run the Linux command inside WSL for a separate Linux setup.
 
-**Already have the tools?** Omit `--with-tools` to install only the configuration. Add `--dry-run` to either command for a preview without downloads or writes.
+### What happens
+
+The launcher finds Python 3.10+ or asks the package manager to install it, downloads a ZIP of `main` to a temporary directory, runs `install.py --with-tools` and cleans up. Package managers may ask for confirmation or administrator credentials. Existing settings are backed up before replacement.
+
+| Option | Linux, WSL or macOS | PowerShell |
+| --- | --- | --- |
+| Preview changes | Replace `\| bash` with `\| bash -s -- --dry-run` | Append `-DryRun` |
+| Copy settings without installing programs | Replace `\| bash` with `\| bash -s -- --config-only` | Append `-ConfigOnly` |
+| Neovim only | Replace `\| bash` with `\| bash -s -- --only nvim` | Append `-Only nvim` |
+
+The online preview downloads a temporary copy and leaves your packages and settings alone. A detailed preview and a configuration-only install require an existing Python 3.10+.
+
+## From a local copy
+
+If you have already cloned or extracted the repository, run `python3 install.py --with-tools` from its root, or `py -3 .\install.py --with-tools --profile "$PROFILE"` in PowerShell. Omit `--with-tools` to copy settings only. Add `--dry-run` for an offline preview.
 
 ## First launch
 
@@ -52,7 +68,7 @@ Neovim respects `XDG_CONFIG_HOME` and `NVIM_APPNAME`. Starship respects `STARSHI
 
 ## Updates and recovery
 
-The installer copies files, so the checkout can be moved or deleted. To update, run `git pull --ff-only` in your clone and rerun the installer. Identical files are skipped.
+Rerun the same one-line command to refresh your settings from `main`. Identical files are skipped. With a local clone, run `git pull --ff-only` and rerun the installer.
 
 - Before replacing a file, the installer renames the original beside it with a timestamped suffix such as `init.lua.bak-20261220-120000-123456`. It prints the exact paths. An existing file symlink is backed up as a link.
 - Neovim cannot load both startup files. An old `init.vim` is moved to a backup. Other files in the Neovim folder stay in place.
