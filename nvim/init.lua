@@ -17,6 +17,8 @@ end
 vim.opt.rtp:prepend(lazypath)
 
 -- 2) Plugins
+local servers = { "lua_ls", "pyright", "ts_ls", "jsonls", "bashls" }
+local modern_treesitter = vim.fn.has("nvim-0.12") == 1
 require("lazy").setup({
 	-- Theme first so UI doesn't flicker
 	{
@@ -32,27 +34,52 @@ require("lazy").setup({
 	-- Treesitter: fast parsing/highlighting
 	{
 		"nvim-treesitter/nvim-treesitter",
+		-- The default branch switched APIs and requires Neovim 0.12+.
+		branch = modern_treesitter and "main" or "master",
+		lazy = false,
 		build = ":TSUpdate",
 		opts = {
 			highlight        = { enable = true },
 			indent           = { enable = true },
 			ensure_installed = { "lua", "vim", "vimdoc", "bash", "json", "yaml", "markdown", "python", "javascript", "typescript", "tsx", "html", "css" },
 		},
-		config = function(_, opts) require("nvim-treesitter.configs").setup(opts) end
+		config = function(_, opts)
+			if not modern_treesitter then
+				require("nvim-treesitter.configs").setup(opts)
+				return
+			end
+
+			if vim.fn.executable("tree-sitter") == 1 then
+				require("nvim-treesitter").install(opts.ensure_installed)
+			else
+				vim.notify("Install tree-sitter-cli to get additional parsers", vim.log.levels.WARN)
+			end
+			vim.api.nvim_create_autocmd("FileType", {
+				callback = function(event)
+					local lang = vim.treesitter.language.get_lang(event.match)
+					if not vim.tbl_contains(opts.ensure_installed, lang) then return end
+					-- Parsers install asynchronously on the first launch.
+					if pcall(vim.treesitter.start, event.buf, lang) and vim.treesitter.query.get(lang, "indents") then
+						vim.bo[event.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+					end
+				end,
+			})
+		end
 	},
 
 	-- LSP plumbing: Mason (installer), mason-lspconfig (wiring), core LSP configs
 	{ "mason-org/mason.nvim",        config = true },
 	{
 		"mason-org/mason-lspconfig.nvim",
+		dependencies = { "mason-org/mason.nvim", "neovim/nvim-lspconfig" },
 		opts = {
 			-- add/remove servers for your stack
-			ensure_installed = { "lua_ls", "pyright", "ts_ls", "jsonls", "bashls" },
-			automatic_installation = true,
+			ensure_installed = servers,
 		}
 	},
 	{
 		"neovim/nvim-lspconfig",
+		dependencies = { "hrsh7th/cmp-nvim-lsp" },
 		config = function()
 			local capabilities = require("cmp_nvim_lsp").default_capabilities()
 			local on_attach = function(_, bufnr)
@@ -72,11 +99,10 @@ require("lazy").setup({
 					"Next Diagnostic")
 			end
 
-			-- servers to configure (keep in sync with mason-lspconfig ensure_installed)
-			local servers = { "lua_ls", "pyright", "ts_ls", "jsonls", "bashls" }
 			for _, name in ipairs(servers) do
-				require("lspconfig")[name].setup({ capabilities = capabilities, on_attach = on_attach })
+				vim.lsp.config(name, { capabilities = capabilities, on_attach = on_attach })
 			end
+			vim.lsp.enable(servers)
 		end
 	},
 
@@ -131,6 +157,7 @@ require("lazy").setup({
 	},
 	{
 		"nvim-telescope/telescope-fzf-native.nvim",
+		cond = vim.fn.executable("make") == 1,
 		build = "make",
 		config = function() pcall(require("telescope").load_extension, "fzf") end
 	},
@@ -154,7 +181,7 @@ require("lazy").setup({
 			notify_on_error = false,
 			format_on_save = function(bufnr)
 				-- Disable for massive files
-				local max = 200 * 1024; local ok, stats = pcall(vim.loop.fs_stat,
+				local max = 200 * 1024; local ok, stats = pcall(vim.uv.fs_stat,
 					vim.api.nvim_buf_get_name(bufnr))
 				if ok and stats and stats.size > max then return nil end
 				return { lsp_fallback = true }
